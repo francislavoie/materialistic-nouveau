@@ -332,6 +332,7 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   fun toggleKids(item: Item) {
+    (recyclerView?.itemAnimator as? ThreadSlideAnimator)?.arm()
     val expanded = state.isExpanded(item)
     item.isCollapsed = !item.isCollapsed
     if (expanded) {
@@ -343,7 +344,8 @@ class SinglePageItemRecyclerViewAdapter(
 
   private fun bindToggle(holder: ToggleItemViewHolder, item: Item, expanded: Boolean) {
     holder.hiddenCount!!.apply {
-      isVisible = !expanded
+      // a reply about to expand by itself would otherwise flash its pill for a frame
+      isVisible = !expanded && !(autoExpand && !item.isCollapsed)
       val count = countReplies(item)
       text = context.getString(R.string.hidden_count, count)
       contentDescription =
@@ -358,7 +360,9 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   /** Every reply under [item], as far as they have loaded. */
-  private fun countReplies(item: Item): Int = item.kidItems.sumOf { 1 + countReplies(it) }
+  private fun countReplies(item: Item): Int =
+      // kidCount first: reading kidItems of a reply that hasn't loaded caches it as having none
+      item.kidItems.sumOf { 1 + if (it.kidCount > 0) countReplies(it) else 0 }
 
   /**
    * Runs [onTap] on a single tap of [view] that isn't on a link or ending a selection. A click
@@ -407,8 +411,9 @@ class SinglePageItemRecyclerViewAdapter(
       if (state.isExpanded(item) || state.indexOf(item) < 0) {
         return@post
       }
-      val index = state.expand(item)
-      notifyItemRangeInserted(index, item.kidCount)
+      // the whole thread at once, so it slides into view as one block
+      val (index, count) = state.expandThread(item)
+      notifyItemRangeInserted(index, count)
       notifyItemChanged(index - 1, TOGGLE)
       val animator = recyclerView!!.itemAnimator
       if (animator == null) {
@@ -479,6 +484,40 @@ class SinglePageItemRecyclerViewAdapter(
 
     fun isExpanded(itemId: String): Boolean {
       return expanded.contains(itemId)
+    }
+
+    /**
+     * Expands every loaded reply the reader hasn't collapsed, so a fetched thread shows whole
+     * rather than opening a level per frame as its rows bind.
+     */
+    /**
+     * Expands [item] and every loaded reply under it the reader hasn't collapsed.
+     *
+     * @return the index the replies start at, and how many were inserted
+     */
+    fun expandThread(item: Item): Pair<Int, Int> {
+      val before = list.size
+      val start = expand(item)
+      var i = start
+      while (i < start + (list.size - before)) { // the range grows as replies open
+        val reply = list[i]
+        if (reply != null && reply.kidCount > 0 && !reply.isCollapsed && !isExpanded(reply)) {
+          expand(reply)
+        }
+        i++
+      }
+      return start to list.size - before
+    }
+
+    fun expandAll() {
+      var i = 0
+      while (i < list.size) { // grows as replies are inserted after their parent
+        val item = list[i]
+        if (item != null && item.kidCount > 0 && !item.isCollapsed && !isExpanded(item)) {
+          expand(item)
+        }
+        i++
+      }
     }
 
     fun expand(item: Item): Int {

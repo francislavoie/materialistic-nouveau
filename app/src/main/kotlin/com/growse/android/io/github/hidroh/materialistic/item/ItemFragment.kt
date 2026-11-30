@@ -27,6 +27,7 @@ import android.view.ViewGroup
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.growse.android.io.github.hidroh.materialistic.R
@@ -74,6 +75,7 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
   /** Set for the duration of a user-initiated refresh, so a saved story can be re-synced. */
   private var refreshing = false
   private var adapterItems: SinglePageItemRecyclerViewAdapter.SavedState? = null
+  private var prefetchGeneration = 0
   /** Null until the item's comments have been bound, or when it has none. */
   private var adapter: ItemRecyclerViewAdapter<*>? = null
   @ItemManager.CacheMode private var cacheMode = ItemManager.MODE_DEFAULT
@@ -128,10 +130,9 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
       emptyView = fragmentView.findViewById(R.id.empty)
       recyclerView = fragmentView.findViewById(R.id.recycler_view)
       recyclerView.layoutManager = SnappyLinearLayoutManager(requireActivity(), PRELOAD_SCREENS)
-      // no item animations: cross-fading a loading row into its taller loaded row overlapped
-      // the two, and a collapse faded rows out before moving the next thread up, leaving a gap
-      // where it should be. Changes land in one frame instead.
-      recyclerView.itemAnimator = null
+      // the default animator cross-faded loading rows into loaded ones and, on a collapse,
+      // faded rows out before moving the next thread up, leaving a gap
+      recyclerView.itemAnimator = ThreadSlideAnimator()
       itemDecoration = CommentItemDecoration(requireActivity())
       recyclerView.addItemDecoration(itemDecoration)
       swipeRefreshLayout = fragmentView.findViewById(R.id.swipe_layout)
@@ -207,8 +208,9 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
   }
 
   override fun load() {
+    val item = item
     if (item != null) {
-      bindKidData()
+      if (adapterItems != null) bindKidData() else showWhenLoaded(item)
     } else if (itemId.isNotEmpty()) {
       loadKidData()
     }
@@ -219,20 +221,101 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
   }
 
   private fun onItemLoaded(item: Item?) {
-    swipeRefreshLayout.isRefreshing = false
     val refreshed = refreshing
     refreshing = false
     if (item == null) {
+      swipeRefreshLayout.isRefreshing = false
       return
     }
     adapterItems = null
     this.item = item
     (activity as? ItemChangedListener)?.onItemChanged(item)
-    bindKidData()
+    showWhenLoaded(item)
     if (refreshed && item.isFavorite && isAdded) {
       // the story came back from the network, so we are online and its kid list is
       // current - bring the offline copy of the thread up to date with it
       syncScheduler.scheduleRefresh(requireActivity(), item.id)
+    }
+  }
+
+  /**
+   * Fetches the whole thread, then shows it in one go rather than a row at a time, keeping the
+   * comment being read in place on a refresh. The current list stays up meanwhile.
+   */
+  private fun showWhenLoaded(item: Item) {
+    val generation = ++prefetchGeneration
+    swipeRefreshLayout.isRefreshing = true
+    prefetchKids(item) {
+      if (generation != prefetchGeneration || view == null) {
+        return@prefetchKids // superseded, or the view is gone
+      }
+      swipeRefreshLayout.isRefreshing = false
+      val anchor = readingAnchor()
+      bindKidData()
+      anchor?.let { restoreAnchor(it) }
+    }
+  }
+
+  /**
+   * Loads [item]'s replies, theirs and so on, into the item objects the adapter will show, then
+   * calls [onDone]. Whatever isn't back within [PREFETCH_TIMEOUT_MILLIS] loads as its row binds.
+   */
+  private fun prefetchKids(item: Item, onDone: () -> Unit) {
+    var pending = 0
+    var done = false
+    val finish = {
+      if (!done) {
+        done = true
+        onDone()
+      }
+    }
+    fun fetch(kid: Item) {
+      pending++
+      itemManager.getItem(
+          kid.id,
+          cacheMode,
+          object : ResponseListener<Item?> {
+            override fun onResponse(response: Item?) {
+              if (response != null && !done) {
+                kid.populate(response)
+                kid.kidItems.forEach { fetch(it) }
+              }
+              if (--pending == 0) finish()
+            }
+
+            override fun onError(errorMessage: String?) {
+              if (--pending == 0) finish()
+            }
+          },
+      )
+    }
+    item.kidItems.forEach { fetch(it) }
+    if (pending == 0) {
+      finish()
+    } else {
+      recyclerView.postDelayed(finish, PREFETCH_TIMEOUT_MILLIS)
+    }
+  }
+
+  /** The first visible comment and its offset, unless the list is at its top. */
+  private fun readingAnchor(): Pair<Long, Int>? {
+    val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return null
+    val position = layoutManager.findFirstVisibleItemPosition()
+    if (position <= 0) {
+      return null
+    }
+    val id = recyclerView.adapter?.getItemId(position) ?: return null
+    return id to (layoutManager.findViewByPosition(position)?.top ?: 0)
+  }
+
+  private fun restoreAnchor(anchor: Pair<Long, Int>) {
+    val adapter = recyclerView.adapter ?: return
+    val position = (0..<adapter.itemCount).firstOrNull { adapter.getItemId(it) == anchor.first }
+    if (position != null) {
+      (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+          position,
+          anchor.second,
+      )
     }
   }
 
@@ -251,6 +334,7 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
           val adapterItems =
               adapterItems?.takeIf { autoExpand }
                   ?: SinglePageItemRecyclerViewAdapter.SavedState(ArrayList(item.kidItems.asList()))
+                      .also { if (autoExpand) it.expandAll() }
           this.adapterItems = adapterItems
           SinglePageItemRecyclerViewAdapter(
               itemManager,
@@ -331,5 +415,7 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
     private const val STATE_CACHE_MODE = "state:cacheMode"
     // comments are fetched one at a time as their rows bind, so bind well ahead of the reader
     private const val PRELOAD_SCREENS = 3
+    // a huge thread shows what has arrived by then; the rest loads as its rows bind
+    private const val PREFETCH_TIMEOUT_MILLIS = 5000L
   }
 }

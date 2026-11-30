@@ -146,6 +146,8 @@ dependencies {
   implementation(libs.retrofit.adapter.rxjava)
   implementation(libs.okhttp)
   implementation(libs.readability4j)
+  // Readability4J brings jsoup 1.11.2, which has CVE-2021-37714
+  implementation(libs.jsoup)
   implementation(libs.okhttp.logging.interceptor)
   implementation(libs.rxandroid)
   implementation(libs.rxjava)

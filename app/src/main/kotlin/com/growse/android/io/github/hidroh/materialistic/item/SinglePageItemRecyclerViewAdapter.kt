@@ -15,6 +15,7 @@
  */
 package com.growse.android.io.github.hidroh.materialistic.item
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.TypedArray
 import android.graphics.Canvas
@@ -391,6 +392,8 @@ class SinglePageItemRecyclerViewAdapter(
    * listener won't do: selectable text takes focus on the first tap instead of clicking. The
    * detector only watches, so selection, long press and links behave as before.
    */
+  // accessibility clicks go through the row's own click listener; this only watches touches
+  @SuppressLint("ClickableViewAccessibility")
   private fun toggleOnTap(view: TextView, onTap: () -> Unit) {
     val detector =
         GestureDetector(

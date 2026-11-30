@@ -47,6 +47,7 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import android.widget.ViewSwitcher
 import androidx.annotation.StyleRes
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
@@ -466,7 +467,7 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
     }
     val snapshot =
         runCatching {
-          Bitmap.createBitmap(webView.width, webView.height, Bitmap.Config.ARGB_8888).apply {
+          createBitmap(webView.width, webView.height).apply {
             Canvas(this).apply {
               // readability draws on a transparent WebView; without the page colour under
               // it, the loading page showed through the picture

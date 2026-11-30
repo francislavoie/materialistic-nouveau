@@ -139,6 +139,7 @@
         <item quantity="other">%1$s Comments</item>
     </plurals>
     <string name="article">Article</string>
+    <string name="article_external">Article ↗</string>
     <string name="reset_settings">Reset all settings</string>
     <string name="reset_settings_confirm">Reset all your preferences to app defaults?</string>
     <string name="last_updated">Last updated %1$s</string>

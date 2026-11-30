@@ -29,11 +29,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.CallSuper
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.AppBarLayout
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.accounts.UserServices
 import com.growse.android.io.github.hidroh.materialistic.data.Item
@@ -125,6 +128,30 @@ abstract class ItemRecyclerViewAdapter<VH : ItemRecyclerViewAdapter.ItemViewHold
 
   /** Position of the top-level comment above [item], or -1 if this adapter has no threads. */
   protected open fun getThreadTopPosition(item: Item): Int = -1
+
+  private fun scrollToThreadTop(item: Item) {
+    val recyclerView = recyclerView ?: return
+    val position = getThreadTopPosition(item)
+    if (position < 0) {
+      return
+    }
+    if (position == 0) {
+      // the list closes any gap above its first item, so bring the app bar back down instead
+      recyclerView.rootView.findViewById<AppBarLayout>(R.id.appbar)?.setExpanded(true, true)
+      recyclerView.scrollToPosition(0)
+      return
+    }
+    // the list runs under the status bar once the app bar scrolls away; keep the header below it
+    val statusBar =
+        ViewCompat.getRootWindowInsets(recyclerView)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())
+            ?.top ?: 0
+    val location = IntArray(2).also { recyclerView.getLocationOnScreen(it) }
+    (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+        position,
+        (statusBar - location[1]).coerceAtLeast(0),
+    )
+  }
 
   protected abstract fun getItem(position: Int): Item?
 
@@ -283,15 +310,7 @@ abstract class ItemRecyclerViewAdapter<VH : ItemRecyclerViewAdapter.ItemViewHold
                       if (item.isStoryType) item.displayedTitle else null,
                       if (item.isStoryType) item.url else item.displayedText?.toString(),
                   )
-              R.id.menu_contextual_thread_top -> {
-                val position = getThreadTopPosition(item)
-                if (position >= 0) {
-                  (recyclerView?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
-                      position,
-                      0,
-                  )
-                }
-              }
+              R.id.menu_contextual_thread_top -> scrollToThreadTop(item)
               else -> return@setOnMenuItemClickListener false
             }
             true

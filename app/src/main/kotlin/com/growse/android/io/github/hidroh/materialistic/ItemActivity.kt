@@ -398,12 +398,8 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
    */
   private fun addExternalArticleTab(story: WebItem) {
     val commentsTab = tabLayout.getTabAt(0) ?: return
-    val articleTab =
-        tabLayout
-            .newTab()
-            .setText(R.string.article)
-            .setIcon(R.drawable.ic_open_in_browser_white_24dp)
-    tabLayout.isInlineLabel = true
+    // an icon would stack above the label and make this tab taller than the comments tab
+    val articleTab = tabLayout.newTab().setText(R.string.article_external)
     tabLayout.addTab(articleTab, false)
     tabLayout.addOnTabSelectedListener(
         object : TabLayout.OnTabSelectedListener {

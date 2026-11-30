@@ -23,6 +23,8 @@
     <string translatable="false" name="pref_color_code_opacity">pref_color_code_opacity</string>
     <string translatable="false" name="pref_comment_display">pref_comment_display</string>
     <string translatable="false" name="pref_custom_tab">pref_custom_tab</string>
+    <string translatable="false" name="pref_tab_swipe">pref_tab_swipe</string>
+    <string translatable="false" name="pref_app_links">pref_app_links</string>
     <string translatable="false" name="pref_external">pref_external</string>
     <string translatable="false" name="pref_font">pref_font</string>
     <string translatable="false" name="pref_highlight_updated">pref_highlight_updated</string>

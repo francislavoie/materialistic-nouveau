@@ -247,7 +247,19 @@ class SinglePageItemRecyclerViewAdapter(
           } else {
             expand(item, callback)
           }
+
+      Navigable.DIRECTION_THREAD_TOP -> setSelectedPosition(getThreadTopPosition(item), callback)
     }
+  }
+
+  override fun getThreadTopPosition(item: Item): Int {
+    var top = item
+    while (top.level > 1) {
+      // a missing parent maps to the footer's null, which get() also returns as null
+      val index = state.indexOf(top.getNeighbour(Navigable.DIRECTION_LEFT))
+      top = (if (index >= 0) state.get(index) else null) ?: break
+    }
+    return state.indexOf(top)
   }
 
   override fun getItem(position: Int): Item? {

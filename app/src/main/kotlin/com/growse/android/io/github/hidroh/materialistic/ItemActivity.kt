@@ -92,6 +92,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
   private var item: WebItem? = null
   private var itemId: String? = null
   private var externalBrowser = false
+  private var tabSwipe = true
   private lateinit var storyViewMode: StoryViewMode
   private var fullscreen = false
 
@@ -156,6 +157,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     super.onCreate(savedInstanceState)
     onBackPressedDispatcher.addCallback(this, backPressedCallback)
     externalBrowser = Preferences.externalBrowserEnabled(this)
+    tabSwipe = Preferences.tabSwipeEnabled(this)
     storyViewMode =
         if (intent.getBooleanExtra(EXTRA_OPEN_COMMENTS, false)) StoryViewMode.Comment
         else Preferences.getDefaultStoryView(this)
@@ -177,6 +179,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     appBar = findViewById(R.id.appbar)
     tabLayout = findViewById(R.id.tab_layout)
     viewPager = findViewById(R.id.view_pager)
+    viewPager.setSwipeEnabled(tabSwipe)
     AppUtils.toggleFab(navButton, false)
     AppUtils.toggleFab(replyButton, false)
     MaterialisticDatabase.getInstance(this).liveData.observe(this, favoriteObserver)
@@ -297,7 +300,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     systemUiHelper.setFullscreen(fullscreen)
     appBar.setExpanded(!fullscreen, true)
     keyDelegate.setAppBarEnabled(!fullscreen)
-    viewPager.setSwipeEnabled(!fullscreen)
+    viewPager.setSwipeEnabled(tabSwipe && !fullscreen)
     AppUtils.toggleFab(replyButton, !fullscreen)
   }
 
@@ -382,21 +385,47 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
         },
     )
     if (story.isStoryType && externalBrowser && !hasText) {
-      findViewById<TextView>(R.id.button_article).apply {
-        isVisible = true
-        setOnClickListener {
-          AppUtils.openWebUrlExternal(
-              this@ItemActivity,
-              story,
-              story.url,
-              customTabsDelegate.session,
-          )
-        }
-      }
+      addExternalArticleTab(story)
     }
     if (fullscreen) {
       applyFullscreen()
     }
+  }
+
+  /**
+   * With the external browser on, the pager holds only the comments, so the article gets a tab that
+   * opens the browser rather than a page, and the comments tab stays selected.
+   */
+  private fun addExternalArticleTab(story: WebItem) {
+    val commentsTab = tabLayout.getTabAt(0) ?: return
+    val articleTab =
+        tabLayout
+            .newTab()
+            .setText(R.string.article)
+            .setIcon(R.drawable.ic_open_in_browser_white_24dp)
+    tabLayout.isInlineLabel = true
+    tabLayout.addTab(articleTab, false)
+    tabLayout.addOnTabSelectedListener(
+        object : TabLayout.OnTabSelectedListener {
+          override fun onTabSelected(tab: TabLayout.Tab) {
+            if (tab !== articleTab) {
+              return
+            }
+            AppUtils.openWebUrlExternal(
+                this@ItemActivity,
+                story,
+                story.url,
+                customTabsDelegate.session,
+            )
+            // posted: selecting from inside the selection callback confuses the other listeners
+            tabLayout.post { commentsTab.select() }
+          }
+
+          override fun onTabUnselected(tab: TabLayout.Tab) {}
+
+          override fun onTabReselected(tab: TabLayout.Tab) {}
+        },
+    )
   }
 
   private fun bindTitle(story: WebItem) {

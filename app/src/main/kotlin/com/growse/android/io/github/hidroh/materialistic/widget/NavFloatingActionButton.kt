@@ -114,8 +114,12 @@ constructor(
               }
 
               override fun onDoubleTap(e: MotionEvent): Boolean {
+                mNavigable?.onNavigate(Navigable.DIRECTION_THREAD_TOP)
+                if (mVibrationEnabled) {
+                  mVibrator!!.vibrate(VIBRATE_DURATION_MS)
+                }
                 trackKonami(DOUBLE_TAP)
-                return super.onDoubleTap(e)
+                return true
               }
 
               override fun onFling(

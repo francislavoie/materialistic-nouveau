@@ -80,6 +80,20 @@
 
     <androidx.preference.SwitchPreferenceCompat
         app:iconSpaceReserved="false"
+        android:key="@string/pref_tab_swipe"
+        android:title="@string/pref_tab_swipe_title"
+        android:summary="@string/pref_tab_swipe_summary"
+        android:defaultValue="true" />
+
+    <androidx.preference.SwitchPreferenceCompat
+        app:iconSpaceReserved="false"
+        android:key="@string/pref_app_links"
+        android:title="@string/pref_app_links_title"
+        android:summary="@string/pref_app_links_summary"
+        android:defaultValue="false" />
+
+    <androidx.preference.SwitchPreferenceCompat
+        app:iconSpaceReserved="false"
         android:key="@string/pref_lazy_load"
         android:title="@string/pref_lazy_load_title"
         android:summary="@string/pref_lazy_load_summary"

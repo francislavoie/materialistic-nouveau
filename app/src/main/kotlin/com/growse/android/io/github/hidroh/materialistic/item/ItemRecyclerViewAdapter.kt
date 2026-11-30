@@ -32,6 +32,7 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.accounts.UserServices
@@ -121,6 +122,9 @@ abstract class ItemRecyclerViewAdapter<VH : ItemRecyclerViewAdapter.ItemViewHold
   }
 
   open fun lockBinding(lock: IntArray?) {}
+
+  /** Position of the top-level comment above [item], or -1 if this adapter has no threads. */
+  protected open fun getThreadTopPosition(item: Item): Int = -1
 
   protected abstract fun getItem(position: Int): Item?
 
@@ -256,6 +260,10 @@ abstract class ItemRecyclerViewAdapter<VH : ItemRecyclerViewAdapter.ItemViewHold
       popupMenu
           .create(context, holder.moreButton, Gravity.NO_GRAVITY)
           .inflate(R.menu.menu_contextual_comment)
+          .setMenuItemVisible(
+              R.id.menu_contextual_thread_top,
+              item.level > 1 && getThreadTopPosition(item) >= 0,
+          )
           .setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
               R.id.menu_contextual_vote ->
@@ -275,6 +283,15 @@ abstract class ItemRecyclerViewAdapter<VH : ItemRecyclerViewAdapter.ItemViewHold
                       if (item.isStoryType) item.displayedTitle else null,
                       if (item.isStoryType) item.url else item.displayedText?.toString(),
                   )
+              R.id.menu_contextual_thread_top -> {
+                val position = getThreadTopPosition(item)
+                if (position >= 0) {
+                  (recyclerView?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+                      position,
+                      0,
+                  )
+                }
+              }
               else -> return@setOnMenuItemClickListener false
             }
             true

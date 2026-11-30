@@ -124,6 +124,16 @@ object Preferences {
   }
 
   @JvmStatic
+  fun tabSwipeEnabled(context: Context): Boolean {
+    return get(context, R.string.pref_tab_swipe, true)
+  }
+
+  @JvmStatic
+  fun appLinksEnabled(context: Context): Boolean {
+    return get(context, R.string.pref_app_links, false)
+  }
+
+  @JvmStatic
   fun colorCodeEnabled(context: Context): Boolean {
     return get(context, R.string.pref_color_code, true)
   }

@@ -35,7 +35,6 @@ android {
     testInstrumentationRunner = "com.growse.android.io.github.hidroh.materialistic.HiltTestRunner"
     buildConfigField("int", "LATEST_RELEASE", "77")
     buildConfigField("String", "GITHUB_TOKEN", "\"\"")
-    buildConfigField("String", "MERCURY_TOKEN", "\"\"")
     buildConfigField("String", "RELEASE_NOTES_HTML", "\"${releaseNotesEscaped(versionCode!!)}\"")
   }
 
@@ -146,6 +145,7 @@ dependencies {
   implementation(libs.retrofit.converter.gson)
   implementation(libs.retrofit.adapter.rxjava)
   implementation(libs.okhttp)
+  implementation(libs.readability4j)
   implementation(libs.okhttp.logging.interceptor)
   implementation(libs.rxandroid)
   implementation(libs.rxjava)

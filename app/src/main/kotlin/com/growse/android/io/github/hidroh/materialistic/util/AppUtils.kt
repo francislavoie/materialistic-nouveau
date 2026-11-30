@@ -60,7 +60,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.insets.ColorProtection
 import androidx.core.view.insets.ProtectionLayout
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.growse.android.io.github.hidroh.materialistic.BuildConfig
 import com.growse.android.io.github.hidroh.materialistic.ItemActivity
@@ -79,7 +78,6 @@ import com.growse.android.io.github.hidroh.materialistic.ui.AlertDialogBuilder
 import com.growse.android.io.github.hidroh.materialistic.ui.CustomTabsDelegate
 import com.growse.android.io.github.hidroh.materialistic.ui.FabAwareScrollBehavior
 import com.growse.android.io.github.hidroh.materialistic.web.OfflineWebActivity
-import com.growse.android.io.github.hidroh.materialistic.web.WebFragment
 import com.growse.android.io.github.hidroh.materialistic.widget.PopupMenu
 import kotlin.math.abs
 
@@ -435,8 +433,13 @@ object AppUtils {
   @JvmStatic
   fun toggleFabAction(fab: FloatingActionButton, item: WebItem, commentMode: Boolean) {
     val context = fab.context
+    if (!commentMode && item.url?.toUri()?.host == HN_WEB_HOST) {
+      toggleFab(fab, false) // a text post has no page of its own to open
+      return
+    }
     fab.setImageResource(
-        if (commentMode) R.drawable.ic_reply_white_24dp else R.drawable.ic_zoom_out_map_white_24dp,
+        if (commentMode) R.drawable.ic_reply_white_24dp
+        else R.drawable.ic_open_in_browser_white_24dp,
     )
     fab.setOnClickListener {
       if (commentMode) {
@@ -446,10 +449,8 @@ object AppUtils {
                 .putExtra(ComposeActivity.EXTRA_PARENT_TEXT, (item as? Item)?.text),
         )
       } else {
-        LocalBroadcastManager.getInstance(context)
-            .sendBroadcast(
-                Intent(WebFragment.ACTION_FULLSCREEN).putExtra(WebFragment.EXTRA_FULLSCREEN, true),
-            )
+        // the browser shows the page better than the fullscreen overlay did
+        openWebUrlExternal(context, item, item.url, null)
       }
     }
   }

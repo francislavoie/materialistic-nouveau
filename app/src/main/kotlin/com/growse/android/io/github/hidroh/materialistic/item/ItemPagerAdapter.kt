@@ -103,7 +103,10 @@ class ItemPagerAdapter(private val context: Context, fm: FragmentManager, builde
           }
 
           override fun onTabReselected(tab: TabLayout.Tab?) {
-            (getItem(viewPager.currentItem) as Scrollable).scrollToTop()
+            // comments only: an article keeps the reader's place
+            if (viewPager.currentItem == 0) {
+              (getItem(viewPager.currentItem) as Scrollable).scrollToTop()
+            }
           }
         }
     tabLayout.addOnTabSelectedListener(tabListener)

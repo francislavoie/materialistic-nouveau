@@ -35,6 +35,7 @@ import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.accounts.UserServices
 import com.growse.android.io.github.hidroh.materialistic.data.Item
 import com.growse.android.io.github.hidroh.materialistic.data.ItemManager
+import com.growse.android.io.github.hidroh.materialistic.settings.Preferences
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.colorCodeEnabled
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.colorCodeOpacity
 import com.growse.android.io.github.hidroh.materialistic.ui.AlertDialogBuilder
@@ -73,6 +74,7 @@ class SinglePageItemRecyclerViewAdapter(
   private var itemTouchHelper: ItemTouchHelper? = null
   private var lock: IntArray? = null
   private var colorOpacity = 100
+  private var tapToCollapse = false
 
   override fun attach(context: Context, recyclerView: RecyclerView) {
     super.attach(context, recyclerView)
@@ -210,6 +212,7 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   override fun initDisplayOptions(context: Context) {
+    tapToCollapse = Preferences.tapToCollapseEnabled(context)
     colorCoded = colorCodeEnabled(context)
     colorOpacity = colorCodeOpacity(context)
     super.initDisplayOptions(context)
@@ -286,6 +289,7 @@ class SinglePageItemRecyclerViewAdapter(
   override fun clear(holder: ToggleItemViewHolder) {
     super.clear(holder)
     holder.hiddenCount!!.visibility = View.GONE
+    holder.toggleButton!!.visibility = View.GONE
     holder.itemView.setOnClickListener(null)
     holder.itemView.isClickable = false
     holder.postedTextView.setOnTouchListener(null)
@@ -343,6 +347,24 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   private fun bindToggle(holder: ToggleItemViewHolder, item: Item, expanded: Boolean) {
+    if (!tapToCollapse) {
+      // a toggle row under the comment, as before tapping the comment could
+      holder.hiddenCount!!.visibility = View.GONE
+      holder.toggle!!.text =
+          context!!
+              .resources
+              .getQuantityString(R.plurals.comments_count, item.kidCount, item.kidCount)
+      holder.toggle!!.setCompoundDrawablesWithIntrinsicBounds(
+          0,
+          0,
+          if (expanded) R.drawable.ic_expand_less_white_24dp
+          else R.drawable.ic_expand_more_white_24dp,
+          0,
+      )
+      holder.toggleButton!!.visibility = View.VISIBLE
+      holder.toggleButton!!.setOnClickListener { toggleKids(item) }
+      return
+    }
     holder.hiddenCount!!.apply {
       // a reply about to expand by itself would otherwise flash its pill for a frame
       isVisible = !expanded && !(autoExpand && !item.isCollapsed)

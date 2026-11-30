@@ -28,6 +28,7 @@ import com.google.android.material.tabs.TabLayout.OnTabSelectedListener
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.data.Item
 import com.growse.android.io.github.hidroh.materialistic.data.WebItem
+import com.growse.android.io.github.hidroh.materialistic.settings.Preferences
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.StoryViewMode
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.navigationEnabled
 import com.growse.android.io.github.hidroh.materialistic.ui.LazyLoadFragment
@@ -121,15 +122,16 @@ class ItemPagerAdapter(private val context: Context, fm: FragmentManager, builde
   ) {
     val navigationShown = isComments && navigationEnabled(navigationFab.context)
     toggleFab(navigationFab, navigationShown)
-    // stack the reply button above the navigation button sharing the corner
+    // stack the reply button above the navigation button when they share the corner
+    val stacked = navigationShown && Preferences.navigationAtRight(navigationFab.context)
     val resources = genericFab.resources
     genericFab
         .animate()
         .translationY(
-            if (navigationShown) -resources.getDimension(R.dimen.fab_stack_lift) else 0f,
+            if (stacked) -resources.getDimension(R.dimen.fab_stack_lift) else 0f,
         )
         .translationX(
-            if (navigationShown) -resources.getDimension(R.dimen.fab_stack_inset) else 0f,
+            if (stacked) -resources.getDimension(R.dimen.fab_stack_inset) else 0f,
         )
     toggleFab(genericFab, true)
     toggleFabAction(genericFab, item, isComments)

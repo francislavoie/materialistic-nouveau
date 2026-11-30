@@ -74,6 +74,16 @@
     <string name="pref_custom_tab_summary">Open a browser tab instead of full browser</string>
     <string name="pref_swipe_back_title">Swipe back from the article</string>
     <string name="pref_app_links_title">Open links in their apps</string>
+    <string name="pref_nav_position_title">Navigation button position</string>
+    <string name="nav_position_center">Bottom centre</string>
+    <string name="nav_position_right">Bottom right, under reply</string>
+    <string name="pref_tap_collapse_title">Tap a comment to hide its replies</string>
+    <string name="pref_tap_collapse_summary">Off shows a toggle under each comment instead</string>
+    <string name="pref_back_to_comments_title">Back from the article shows the comments</string>
+    <string name="pref_back_to_comments_summary">Off leaves the story instead</string>
+    <string name="pref_article_button_title">Article page button</string>
+    <string name="article_button_fullscreen">Full screen</string>
+    <string name="article_button_browser">Open in browser</string>
     <string name="pref_app_links_summary">Let apps such as YouTube or X open their own links instead of the browser</string>
     <string name="pref_swipe_back_summary">Off leaves sideways swipes on the article to the page, for panning</string>
     <string name="pref_story_display_title">Default open</string>

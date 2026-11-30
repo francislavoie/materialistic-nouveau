@@ -95,11 +95,9 @@ object ItemScreen : KScreen<ItemScreen>() {
     target.click()
   }
 
-  /**
-   * Collapses or expands the replies to the comment whose text is [text]: tapping it toggles them.
-   */
+  /** Collapses or expands the replies to the comment whose text is [text]. */
   fun repliesToggleOf(text: String) = KView {
-    withText(text)
+    withId(R.id.button_toggle)
     inCommentRow(text)
   }
 

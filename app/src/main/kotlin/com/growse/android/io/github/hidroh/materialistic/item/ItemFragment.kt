@@ -30,6 +30,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.appbar.AppBarLayout
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.accounts.UserServices
 import com.growse.android.io.github.hidroh.materialistic.data.Item
@@ -133,6 +134,7 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
       // the default animator cross-faded loading rows into loaded ones and, on a collapse,
       // faded rows out before moving the next thread up, leaving a gap
       recyclerView.itemAnimator = ThreadSlideAnimator()
+      recyclerView.preserveFocusAfterLayout = false
       itemDecoration = CommentItemDecoration(requireActivity())
       recyclerView.addItemDecoration(itemDecoration)
       swipeRefreshLayout = fragmentView.findViewById(R.id.swipe_layout)
@@ -251,8 +253,16 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
       }
       swipeRefreshLayout.isRefreshing = false
       val anchor = readingAnchor()
+      // a tapped comment's selectable text keeps focus; restoring it into the new list asks for
+      // it to be shown in full, which collapses the header. Keep the header as it was.
+      recyclerView.findFocus()?.clearFocus()
+      val appBar = activity?.findViewById<AppBarLayout>(R.id.appbar)
+      val headerShown = appBar != null && appBar.top == 0
       bindKidData()
       anchor?.let { restoreAnchor(it) }
+      if (headerShown) {
+        appBar.setExpanded(true, false)
+      }
     }
   }
 

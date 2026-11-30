@@ -80,10 +80,10 @@
 
     <androidx.preference.SwitchPreferenceCompat
         app:iconSpaceReserved="false"
-        android:key="@string/pref_tab_swipe"
-        android:title="@string/pref_tab_swipe_title"
-        android:summary="@string/pref_tab_swipe_summary"
-        android:defaultValue="true" />
+        android:key="@string/pref_swipe_back"
+        android:title="@string/pref_swipe_back_title"
+        android:summary="@string/pref_swipe_back_summary"
+        android:defaultValue="false" />
 
     <androidx.preference.SwitchPreferenceCompat
         app:iconSpaceReserved="false"

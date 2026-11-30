@@ -82,7 +82,6 @@ abstract class BaseListActivity : DrawerActivity(), MultiPaneListener {
 
   private var storyViewMode: StoryViewMode? = null
   private var externalBrowser = false
-  private var tabSwipe = true
   private var multiWindowEnabled = false
   private var fullscreen = false
   private lateinit var appBar: AppBarLayout
@@ -172,8 +171,7 @@ abstract class BaseListActivity : DrawerActivity(), MultiPaneListener {
       tabLayout.visibility = View.GONE
       viewPager = findViewById(R.id.content)
       viewPager.visibility = View.GONE
-      tabSwipe = Preferences.tabSwipeEnabled(this)
-      viewPager.setSwipeEnabled(tabSwipe)
+      viewPager.swipeBackEnabled = Preferences.swipeBackEnabled(this)
       replyButton = findViewById(R.id.reply_button)
       navButton = findViewById(R.id.navigation_button)
       navButton.setNavigable { direction ->
@@ -208,7 +206,7 @@ abstract class BaseListActivity : DrawerActivity(), MultiPaneListener {
         R.string.pref_external,
         R.string.pref_story_display,
         R.string.pref_multi_window,
-        R.string.pref_tab_swipe,
+        R.string.pref_swipe_back,
     )
   }
 
@@ -352,7 +350,7 @@ abstract class BaseListActivity : DrawerActivity(), MultiPaneListener {
     tabLayout.visibility = if (fullscreen) View.GONE else View.VISIBLE
     listView.visibility = if (fullscreen) View.GONE else View.VISIBLE
     keyDelegate.setAppBarEnabled(!fullscreen)
-    viewPager.setSwipeEnabled(tabSwipe && !fullscreen)
+    viewPager.setSwipeEnabled(!fullscreen)
     AppUtils.toggleFab(replyButton, !fullscreen)
   }
 
@@ -440,10 +438,9 @@ abstract class BaseListActivity : DrawerActivity(), MultiPaneListener {
       R.string.pref_external -> externalBrowser = Preferences.externalBrowserEnabled(this)
       R.string.pref_story_display -> storyViewMode = Preferences.getDefaultStoryView(this)
       R.string.pref_multi_window -> multiWindowEnabled = Preferences.multiWindowEnabled(this)
-      R.string.pref_tab_swipe ->
+      R.string.pref_swipe_back ->
           if (isMultiPane) {
-            tabSwipe = Preferences.tabSwipeEnabled(this)
-            viewPager.setSwipeEnabled(tabSwipe && !fullscreen)
+            viewPager.swipeBackEnabled = Preferences.swipeBackEnabled(this)
           }
       R.string.pref_navigation -> {
         val enabled = Preferences.navigationEnabled(this)

@@ -124,8 +124,8 @@ object Preferences {
   }
 
   @JvmStatic
-  fun tabSwipeEnabled(context: Context): Boolean {
-    return get(context, R.string.pref_tab_swipe, true)
+  fun swipeBackEnabled(context: Context): Boolean {
+    return get(context, R.string.pref_swipe_back, false)
   }
 
   @JvmStatic

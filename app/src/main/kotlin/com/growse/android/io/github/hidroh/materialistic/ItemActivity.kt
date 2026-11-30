@@ -92,7 +92,6 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
   private var item: WebItem? = null
   private var itemId: String? = null
   private var externalBrowser = false
-  private var tabSwipe = true
   private lateinit var storyViewMode: StoryViewMode
   private var fullscreen = false
 
@@ -157,7 +156,6 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     super.onCreate(savedInstanceState)
     onBackPressedDispatcher.addCallback(this, backPressedCallback)
     externalBrowser = Preferences.externalBrowserEnabled(this)
-    tabSwipe = Preferences.tabSwipeEnabled(this)
     storyViewMode =
         if (intent.getBooleanExtra(EXTRA_OPEN_COMMENTS, false)) StoryViewMode.Comment
         else Preferences.getDefaultStoryView(this)
@@ -179,7 +177,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     appBar = findViewById(R.id.appbar)
     tabLayout = findViewById(R.id.tab_layout)
     viewPager = findViewById(R.id.view_pager)
-    viewPager.setSwipeEnabled(tabSwipe)
+    viewPager.swipeBackEnabled = Preferences.swipeBackEnabled(this)
     AppUtils.toggleFab(navButton, false)
     AppUtils.toggleFab(replyButton, false)
     MaterialisticDatabase.getInstance(this).liveData.observe(this, favoriteObserver)
@@ -300,7 +298,7 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
     systemUiHelper.setFullscreen(fullscreen)
     appBar.setExpanded(!fullscreen, true)
     keyDelegate.setAppBarEnabled(!fullscreen)
-    viewPager.setSwipeEnabled(tabSwipe && !fullscreen)
+    viewPager.setSwipeEnabled(!fullscreen)
     AppUtils.toggleFab(replyButton, !fullscreen)
   }
 

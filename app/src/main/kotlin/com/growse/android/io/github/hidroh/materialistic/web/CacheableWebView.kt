@@ -77,16 +77,14 @@ constructor(
   }
 
   private fun enableCache() {
-    val webSettings = settings
-    webSettings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
-    webSettings.allowFileAccess = true
+    settings.allowFileAccess = true
     setCacheModeInternal()
   }
 
   private fun setCacheModeInternal() {
+    // online, honour HTTP caching: LOAD_CACHE_ELSE_NETWORK served expired scripts that broke pages
     settings.cacheMode =
-        if (hasConnection(context)) WebSettings.LOAD_CACHE_ELSE_NETWORK
-        else WebSettings.LOAD_CACHE_ONLY
+        if (hasConnection(context)) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ONLY
   }
 
   @SuppressLint("SetJavaScriptEnabled")
@@ -95,6 +93,8 @@ constructor(
     webSettings.loadWithOverviewMode = true
     webSettings.useWideViewPort = true
     webSettings.javaScriptEnabled = true
+    // without it localStorage is null, and most script-heavy pages throw on load
+    webSettings.domStorageEnabled = true
   }
 
   private fun getCacheableUrl(url: String): String {

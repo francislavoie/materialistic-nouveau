@@ -45,7 +45,6 @@ import android.widget.ViewSwitcher
 import androidx.annotation.StyleRes
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
-import androidx.core.widget.NestedScrollView
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.data.HackerNewsClient
@@ -61,7 +60,6 @@ import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.Th
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.Theme.resolvePreferredReadabilityTextSize
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.getReadabilityLineHeight
 import com.growse.android.io.github.hidroh.materialistic.ui.KeyDelegate.BackInterceptor
-import com.growse.android.io.github.hidroh.materialistic.ui.KeyDelegate.NestedScrollViewHelper
 import com.growse.android.io.github.hidroh.materialistic.ui.LazyLoadFragment
 import com.growse.android.io.github.hidroh.materialistic.ui.Scrollable
 import com.growse.android.io.github.hidroh.materialistic.util.AppUtils
@@ -96,7 +94,6 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   // views are kept across configuration changes when the instance is retained
   private lateinit var fragmentView: View
   private lateinit var webView: WebView
-  private lateinit var scrollView: NestedScrollView
   private lateinit var fullscreenView: ViewGroup
   private lateinit var scrollViewContent: ViewGroup
   private lateinit var buttonRefresh: ImageButton
@@ -105,7 +102,6 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   private lateinit var buttonMore: View
   private lateinit var buttonNext: View
   private lateinit var progressBar: ProgressBar
-  private lateinit var scrollableHelper: NestedScrollViewHelper
   private lateinit var systemUiHelper: SystemUiHelper
 
   private lateinit var item: WebItem
@@ -157,7 +153,6 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
       with(fragmentView) {
         fullscreenView = findViewById(R.id.fullscreen)
         scrollViewContent = findViewById(R.id.scroll_view_content)
-        scrollView = findViewById(R.id.nested_scroll_view)
         controls = findViewById(R.id.control_switcher)
         webView = findViewById(R.id.web_view)
         buttonRefresh = findViewById(R.id.button_refresh)
@@ -176,7 +171,6 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
     if (isNewInstance) {
-      scrollableHelper = NestedScrollViewHelper(scrollView)
       systemUiHelper = SystemUiHelper(requireActivity().window)
       systemUiHelper.setEnabled(!resources.getBoolean(R.bool.multi_pane))
       if (fullscreen) {
@@ -251,28 +245,18 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   }
 
   override fun scrollToTop() {
-    if (fullscreen) {
-      webView.pageUp(true)
-    } else {
-      scrollableHelper.scrollToTop()
-    }
+    webView.pageUp(true)
   }
 
-  override fun scrollToNext(): Boolean =
-      if (fullscreen) {
-        webView.pageDown(false)
-        true
-      } else {
-        scrollableHelper.scrollToNext()
-      }
+  override fun scrollToNext(): Boolean {
+    webView.pageDown(false)
+    return true
+  }
 
-  override fun scrollToPrevious(): Boolean =
-      if (fullscreen) {
-        webView.pageUp(false)
-        true
-      } else {
-        scrollableHelper.scrollToPrevious()
-      }
+  override fun scrollToPrevious(): Boolean {
+    webView.pageUp(false)
+    return true
+  }
 
   override fun onBackPressed(): Boolean {
     if (webView.canGoBack()) {
@@ -479,12 +463,11 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
     fullscreen = isFullscreen
     controls.visibility = if (isFullscreen) View.VISIBLE else View.GONE
     AppUtils.toggleWebViewZoom(webView.settings, isFullscreen)
-    val params = webView.layoutParams
+    // no app bar to collapse in fullscreen
+    webView.isNestedScrollingEnabled = !isFullscreen
     if (isFullscreen) {
-      scrollView.removeView(scrollViewContent)
-      webView.scrollTo(scrollView.scrollX, scrollView.scrollY)
+      (fragmentView as ViewGroup).removeView(scrollViewContent)
       fullscreenView.addView(scrollViewContent)
-      params.height = ViewGroup.LayoutParams.MATCH_PARENT
     } else {
       reset()
       // We'll zoom out until it returns false, which means it has min zoom level.
@@ -495,11 +478,9 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
         i++
       }
       fullscreenView.removeView(scrollViewContent)
-      scrollView.addView(scrollViewContent)
-      scrollView.post { scrollView.scrollTo(webView.scrollX, webView.scrollY) }
-      params.height = ViewGroup.LayoutParams.WRAP_CONTENT
+      // back below the fullscreen container and progress bar
+      (fragmentView as ViewGroup).addView(scrollViewContent, 0)
     }
-    webView.layoutParams = params
   }
 
   private fun showPreferences() {

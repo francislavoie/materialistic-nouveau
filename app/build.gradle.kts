@@ -59,7 +59,11 @@ android {
       enableAndroidTestCoverage = true
     }
     release {
-      signingConfig = signingConfigs.getByName("release")
+      // CI signs with the release keystore; local builds use the debug key
+      signingConfig =
+          signingConfigs.getByName(
+              if (System.getenv("KEYSTORE_PATH") != null) "release" else "debug",
+          )
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(

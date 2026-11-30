@@ -45,6 +45,11 @@ constructor(
     super.reloadUrl(getCacheableUrl(url))
   }
 
+  override fun swapUrl(url: String) {
+    mArchiveClient.lastProgress = 0
+    super.swapUrl(getCacheableUrl(url))
+  }
+
   override fun loadUrl(url: String) {
     if (TextUtils.isEmpty(url)) {
       return

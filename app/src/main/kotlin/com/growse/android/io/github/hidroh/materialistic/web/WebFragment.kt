@@ -22,7 +22,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -38,13 +40,16 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.Toast
 import android.widget.ViewSwitcher
 import androidx.annotation.StyleRes
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
+import androidx.core.view.isVisible
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.data.HackerNewsClient
@@ -94,6 +99,8 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   // views are kept across configuration changes when the instance is retained
   private lateinit var fragmentView: View
   private lateinit var webView: WebView
+  private var swap = false
+  private var cover: View? = null
   private lateinit var fullscreenView: ViewGroup
   private lateinit var scrollViewContent: ViewGroup
   private lateinit var buttonRefresh: ImageButton
@@ -267,7 +274,13 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   }
 
   override fun load() {
-    webView.visibility = View.INVISIBLE
+    // a toggle or reload keeps the page up until the new one draws; a first load starts hidden
+    swap = webView.isVisible && !webView.url.isNullOrEmpty() && webView.url != WebView.BLANK
+    if (swap) {
+      coverWithSnapshot()
+    } else {
+      webView.visibility = View.INVISIBLE
+    }
     when {
       isHackerNewsUrl -> bindContent()
       readability && !empty -> if (content.isNullOrEmpty()) parse() else loadContent()
@@ -308,12 +321,13 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
       webView.addJavascriptInterface(bridge, PDF_BRIDGE_NAME)
       webView.setInitialScale(1)
     }
-    webView.reloadUrl(url)
+    if (swap) webView.swapUrl(url) else webView.reloadUrl(url)
   }
 
   private fun loadContent() {
     setWebSettings(false)
-    webView.reloadHtml(wrapHtml(requireActivity(), content))
+    val html = wrapHtml(requireActivity(), content)
+    if (swap) webView.swapHtml(html) else webView.reloadHtml(html)
   }
 
   private fun parse() {
@@ -408,6 +422,9 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
             if (!isPdf) {
               setProgress(newProgress)
             }
+            if (newProgress == 100) {
+              revealSwap()
+            }
           }
         }
     webView.setDownloadListener { _, _, _, mimetype, _ ->
@@ -436,6 +453,54 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
         startActivity(intent)
       } catch (_: ActivityNotFoundException) {}
     }
+  }
+
+  /**
+   * Covers the page with a picture of itself while its replacement loads underneath: a site paints
+   * in stages, and showing those flickered. [revealSwap] fades it once the new page has loaded.
+   */
+  private fun coverWithSnapshot() {
+    val container = webView.parent as? ViewGroup ?: return
+    if (webView.width == 0 || webView.height == 0) {
+      return
+    }
+    val snapshot =
+        runCatching {
+          Bitmap.createBitmap(webView.width, webView.height, Bitmap.Config.ARGB_8888).apply {
+            Canvas(this).apply {
+              // readability draws on a transparent WebView; without the page colour under
+              // it, the loading page showed through the picture
+              drawColor((fragmentView.background as? ColorDrawable)?.color ?: Color.BLACK)
+              translate(-webView.scrollX.toFloat(), -webView.scrollY.toFloat())
+              webView.draw(this)
+            }
+          }
+        }
+            .getOrNull() ?: return
+    cover?.let { container.removeView(it) }
+    cover =
+        ImageView(requireContext()).apply {
+          setImageBitmap(snapshot)
+          scaleType = ImageView.ScaleType.FIT_START
+          container.addView(
+              this,
+              FrameLayout.LayoutParams(webView.width, webView.height),
+          )
+          // a page that never finishes loading still gets shown
+          postDelayed({ revealSwap() }, SWAP_COVER_TIMEOUT_MILLIS)
+        }
+  }
+
+  private fun revealSwap() {
+    val cover = cover ?: return
+    this.cover = null
+    cover
+        .animate()
+        .alpha(0f)
+        .setStartDelay(50) // let the finished page draw its first frame underneath
+        .setDuration(150)
+        .withEndAction { (cover.parent as? ViewGroup)?.removeView(cover) }
+        .start()
   }
 
   private fun setProgress(progress: Int) {
@@ -654,6 +719,7 @@ class WebFragment : LazyLoadFragment(), Scrollable, BackInterceptor {
   }
 
   companion object {
+    private const val SWAP_COVER_TIMEOUT_MILLIS = 4000L
     @JvmField val EXTRA_ITEM: String = WebFragment::class.java.name + ".EXTRA_ITEM"
     @JvmField val ACTION_FULLSCREEN: String = WebFragment::class.java.name + ".ACTION_FULLSCREEN"
     @JvmField val EXTRA_FULLSCREEN: String = WebFragment::class.java.name + ".EXTRA_FULLSCREEN"

@@ -126,12 +126,39 @@ constructor(
     reloadUrl(FILE)
   }
 
+  /**
+   * Loads [url] straight over what's showing. Unlike [reloadUrl], which loads a blank page first,
+   * the current page stays painted until the new one draws, so switching doesn't flash.
+   */
+  open fun swapUrl(url: String) {
+    if (progress < 100) {
+      stopLoading()
+    }
+    mPendingUrl = url // history is cleared once it has loaded, as after a reload
+    mPendingHtml = null
+    super.loadUrl(url)
+  }
+
+  /** [swapUrl] for [html], at the root the reload path also gives it. */
+  fun swapHtml(html: String) {
+    if (progress < 100) {
+      stopLoading()
+    }
+    mPendingUrl = FILE
+    mPendingHtml = null
+    loadDataWithBaseURL(FILE, html, "text/html", "UTF-8", FILE)
+  }
+
   internal class HistoryWebViewClient : WebViewClient() {
     private var mClient: WebViewClient? = null
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
       super.onPageStarted(view, url, favicon)
-      view.pageUp(true)
+      if (TextUtils.equals(url, BLANK)) {
+        view.pageUp(
+            true,
+        ) // only between pages: on a swap it jumped the old page before the new drew
+      }
       val webView = view as com.growse.android.io.github.hidroh.materialistic.web.WebView
       if (urlEquals(url, webView.mPendingUrl)) {
         view.visibility = VISIBLE

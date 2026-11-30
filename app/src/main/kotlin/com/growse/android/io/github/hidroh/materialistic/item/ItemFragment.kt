@@ -128,6 +128,10 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
       emptyView = fragmentView.findViewById(R.id.empty)
       recyclerView = fragmentView.findViewById(R.id.recycler_view)
       recyclerView.layoutManager = SnappyLinearLayoutManager(requireActivity(), PRELOAD_SCREENS)
+      // no item animations: cross-fading a loading row into its taller loaded row overlapped
+      // the two, and a collapse faded rows out before moving the next thread up, leaving a gap
+      // where it should be. Changes land in one frame instead.
+      recyclerView.itemAnimator = null
       itemDecoration = CommentItemDecoration(requireActivity())
       recyclerView.addItemDecoration(itemDecoration)
       swipeRefreshLayout = fragmentView.findViewById(R.id.swipe_layout)
@@ -195,7 +199,9 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
   override fun onNavigate(direction: Int) {
     val adapter = adapter ?: return // no kids
     adapter.getNextPosition(scrollableHelper.currentPosition, direction) { position ->
-      adapter.lockBinding(scrollableHelper.scrollToPosition(position))
+      // no binding lock: it drew the rows scrolled past empty, so the scroll was measured
+      // against short rows and landed a screen off once they filled in
+      scrollableHelper.scrollToPosition(position)
       scrollableHelper.flashWhenSettled(position)
     }
   }

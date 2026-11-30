@@ -410,7 +410,12 @@ class SinglePageItemRecyclerViewAdapter(
       val index = state.expand(item)
       notifyItemRangeInserted(index, item.kidCount)
       notifyItemChanged(index - 1, TOGGLE)
-      recyclerView!!.itemAnimator!!.isRunning { setSelectedPosition(index, callback) }
+      val animator = recyclerView!!.itemAnimator
+      if (animator == null) {
+        recyclerView!!.post { setSelectedPosition(index, callback) }
+      } else {
+        animator.isRunning { setSelectedPosition(index, callback) }
+      }
     }
   }
 

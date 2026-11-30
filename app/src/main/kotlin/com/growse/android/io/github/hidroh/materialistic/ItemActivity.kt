@@ -144,6 +144,12 @@ class ItemActivity : ThemedActivity(), ItemFragment.ItemChangedListener {
                     Intent(WebFragment.ACTION_FULLSCREEN)
                         .putExtra(WebFragment.EXTRA_FULLSCREEN, false),
                 )
+          } else if (currentPage<BackInterceptor>()?.onBackPressed() == true) {
+            // the article went back in its own history
+          } else if (::viewPager.isInitialized && viewPager.currentItem != 0) {
+            // back to the comments first, header and tabs in view
+            viewPager.currentItem = 0
+            appBar.setExpanded(true, true)
           } else {
             isEnabled = false
             onBackPressedDispatcher.onBackPressed()

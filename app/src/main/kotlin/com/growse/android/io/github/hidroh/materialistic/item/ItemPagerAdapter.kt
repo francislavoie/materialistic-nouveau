@@ -116,10 +116,18 @@ class ItemPagerAdapter(private val context: Context, fm: FragmentManager, builde
       navigationFab: FloatingActionButton,
       genericFab: FloatingActionButton,
   ) {
-    toggleFab(
-        navigationFab,
-        isComments && navigationEnabled(navigationFab.context),
-    )
+    val navigationShown = isComments && navigationEnabled(navigationFab.context)
+    toggleFab(navigationFab, navigationShown)
+    // stack the reply button above the navigation button sharing the corner
+    val resources = genericFab.resources
+    genericFab
+        .animate()
+        .translationY(
+            if (navigationShown) -resources.getDimension(R.dimen.fab_stack_lift) else 0f,
+        )
+        .translationX(
+            if (navigationShown) -resources.getDimension(R.dimen.fab_stack_inset) else 0f,
+        )
     toggleFab(genericFab, true)
     toggleFabAction(genericFab, item, isComments)
   }

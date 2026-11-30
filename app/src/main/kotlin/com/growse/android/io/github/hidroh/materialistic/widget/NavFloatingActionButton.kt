@@ -32,6 +32,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.GestureDetectorCompat
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
 import com.growse.android.io.github.hidroh.materialistic.R
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences
 import com.growse.android.io.github.hidroh.materialistic.settings.Preferences.navigationVibrationEnabled
@@ -104,11 +105,10 @@ constructor(
               }
 
               override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                Toast.makeText(
-                        context,
-                        R.string.hint_nav_short,
-                        Toast.LENGTH_LONG,
-                    )
+                // a toast cuts the hint to two lines
+                Snackbar.make(this@NavFloatingActionButton, R.string.hint_nav_short, 4000)
+                    .setAnchorView(this@NavFloatingActionButton)
+                    .setTextMaxLines(4)
                     .show()
                 return true
               }

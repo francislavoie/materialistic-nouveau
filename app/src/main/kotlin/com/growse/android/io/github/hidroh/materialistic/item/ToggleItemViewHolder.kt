@@ -20,13 +20,11 @@ import android.widget.TextView
 import com.growse.android.io.github.hidroh.materialistic.R
 
 class ToggleItemViewHolder : ItemRecyclerViewAdapter.ItemViewHolder {
-  @JvmField var toggleButton: View? = null
-  @JvmField var toggle: TextView? = null
+  @JvmField var hiddenCount: TextView? = null
   @JvmField var level: View? = null
 
   constructor(itemView: View) : super(itemView) {
-    toggleButton = itemView.findViewById(R.id.button_toggle)
-    toggle = itemView.findViewById<View?>(R.id.toggle) as TextView?
+    hiddenCount = itemView.findViewById(R.id.hidden_count)
     level = itemView.findViewById(R.id.level)
   }
 

@@ -63,6 +63,24 @@
                     android:layout_height="match_parent"
                     android:gravity="center_vertical" />
 
+                <TextView
+                    android:id="@+id/hidden_count"
+                    android:visibility="gone"
+                    tools:visibility="visible"
+                    tools:text="+14"
+                    android:background="@drawable/bg_pill"
+                    android:textColor="?attr/colorCardBackground"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:layout_marginLeft="@dimen/padding"
+                    android:layout_gravity="center_vertical"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
                 <include layout="@layout/button_more"
                     android:id="@+id/button_more"
                     android:layout_width="36dp"
@@ -95,26 +113,6 @@
                 android:paddingBottom="@dimen/padding"
                 android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical" />
-
-            <FrameLayout
-                android:id="@+id/button_toggle"
-                android:foreground="?attr/selectableItemBackground"
-                tools:visibility="visible"
-                android:visibility="gone"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/listPreferredItemHeightSmall">
-
-                <com.growse.android.io.github.hidroh.materialistic.widget.TintableTextView
-                    android:id="@+id/toggle"
-                    tools:text="Hide comments"
-                    app:iconEnd="@drawable/ic_expand_less_white_24dp"
-                    android:drawablePadding="@dimen/padding"
-                    style="@style/textSubtitleStyle"
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_gravity="center_vertical|center" />
-
-            </FrameLayout>
 
             <include layout="@layout/button_comment"
                 android:id="@id/comment"

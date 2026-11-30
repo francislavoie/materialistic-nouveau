@@ -28,6 +28,11 @@
     <string name="open_drawer">Open drawer</string>
     <string name="close_drawer">Close drawer</string>
     <string name="thread_top">Top of thread</string>
+    <string name="hidden_count">+%d</string>
+    <plurals name="hidden_count_description">
+        <item quantity="one">%d reply hidden</item>
+        <item quantity="other">%d replies hidden</item>
+    </plurals>
     <string name="view_in_browser">View in external browser</string>
     <string name="share">Share</string>
     <string name="title_activity_about">About</string>

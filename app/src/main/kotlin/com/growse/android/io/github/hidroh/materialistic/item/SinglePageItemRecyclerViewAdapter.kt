@@ -20,9 +20,15 @@ import android.content.res.TypedArray
 import android.graphics.Canvas
 import android.os.Parcel
 import android.os.Parcelable
+import android.text.Spanned
+import android.text.style.ClickableSpan
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.collection.LongSparseArray
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.growse.android.io.github.hidroh.materialistic.R
@@ -221,18 +227,18 @@ class SinglePageItemRecyclerViewAdapter(
     val id = item.getNeighbour(direction)
     when (direction) {
       Navigable.DIRECTION_UP ->
-          if (id == 0L) { // no more previous sibling, try previous list item
-            setSelectedPosition(position - 1, callback)
-          } else {
-            setSelectedPosition(state.indexOf(id), callback)
-          }
+          // no more previous sibling (or it isn't listed), try previous list item
+          setSelectedPosition(
+              state.indexOf(id).takeIf { id != 0L && it >= 0 } ?: (position - 1),
+              callback,
+          )
 
       Navigable.DIRECTION_DOWN ->
-          if (id == 0L) { // no more next sibling, try next list item
-            setSelectedPosition(position + 1, callback)
-          } else {
-            setSelectedPosition(state.indexOf(id), callback)
-          }
+          // no more next sibling (or it isn't listed), try next list item
+          setSelectedPosition(
+              state.indexOf(id).takeIf { id != 0L && it >= 0 } ?: (position + 1),
+              callback,
+          )
 
       Navigable.DIRECTION_LEFT ->
           if (id != 0L) {
@@ -255,7 +261,7 @@ class SinglePageItemRecyclerViewAdapter(
   override fun getThreadTopPosition(item: Item): Int {
     var top = item
     while (top.level > 1) {
-      // a missing parent maps to the footer's null, which get() also returns as null
+      // stop at a parent that isn't listed
       val index = state.indexOf(top.getNeighbour(Navigable.DIRECTION_LEFT))
       top = (if (index >= 0) state.get(index) else null) ?: break
     }
@@ -279,7 +285,11 @@ class SinglePageItemRecyclerViewAdapter(
 
   override fun clear(holder: ToggleItemViewHolder) {
     super.clear(holder)
-    holder.toggleButton!!.visibility = View.GONE
+    holder.hiddenCount!!.visibility = View.GONE
+    holder.itemView.setOnClickListener(null)
+    holder.itemView.isClickable = false
+    holder.postedTextView.setOnTouchListener(null)
+    holder.contentTextView.setOnTouchListener(null)
   }
 
   override fun bind(holder: ToggleItemViewHolder, item: Item) {
@@ -311,7 +321,7 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   private fun bindKids(holder: ToggleItemViewHolder, item: Item) {
-    holder.toggleButton!!.visibility = View.GONE
+    holder.hiddenCount!!.visibility = View.GONE
     if (item.kidCount == 0) {
       return
     }
@@ -332,26 +342,56 @@ class SinglePageItemRecyclerViewAdapter(
   }
 
   private fun bindToggle(holder: ToggleItemViewHolder, item: Item, expanded: Boolean) {
-    changeToggleState(holder, item, expanded)
-    holder.toggleButton!!.visibility = View.VISIBLE
-    holder.toggleButton!!.setOnClickListener {
-      changeToggleState(holder, item, !state.isExpanded(item))
-      toggleKids(item)
+    holder.hiddenCount!!.apply {
+      isVisible = !expanded
+      val count = countReplies(item)
+      text = context.getString(R.string.hidden_count, count)
+      contentDescription =
+          resources.getQuantityString(R.plurals.hidden_count_description, count, count)
+    }
+    // tapping anywhere on the comment, bar its links, toggles its replies
+    val toggle = { toggleKids(item) }
+    holder.itemView.setOnClickListener { toggle() }
+    holder.contentView.setOnClickListener { toggle() }
+    toggleOnTap(holder.postedTextView, toggle)
+    toggleOnTap(holder.contentTextView, toggle)
+  }
+
+  /** Every reply under [item], as far as they have loaded. */
+  private fun countReplies(item: Item): Int = item.kidItems.sumOf { 1 + countReplies(it) }
+
+  /**
+   * Runs [onTap] on a single tap of [view] that isn't on a link or ending a selection. A click
+   * listener won't do: selectable text takes focus on the first tap instead of clicking. The
+   * detector only watches, so selection, long press and links behave as before.
+   */
+  private fun toggleOnTap(view: TextView, onTap: () -> Unit) {
+    val detector =
+        GestureDetector(
+            view.context,
+            object : GestureDetector.SimpleOnGestureListener() {
+              override fun onDown(e: MotionEvent): Boolean = true
+
+              override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (!view.hasSelection() && !isLinkAt(view, e.x, e.y)) {
+                  onTap()
+                }
+                return true
+              }
+            },
+        )
+    view.setOnTouchListener { _, event ->
+      detector.onTouchEvent(event)
+      false
     }
   }
 
-  private fun changeToggleState(holder: ToggleItemViewHolder, item: Item, expanded: Boolean) {
-    holder.toggle!!.text =
-        context!!
-            .resources
-            .getQuantityString(R.plurals.comments_count, item.kidCount, item.kidCount)
-    holder.toggle!!.setCompoundDrawablesWithIntrinsicBounds(
-        0,
-        0,
-        if (expanded) R.drawable.ic_expand_less_white_24dp
-        else R.drawable.ic_expand_more_white_24dp,
-        0,
-    )
+  private fun isLinkAt(view: TextView, x: Float, y: Float): Boolean {
+    val layout = view.layout ?: return false
+    val text = view.text as? Spanned ?: return false
+    val line = layout.getLineForVertical((y - view.totalPaddingTop + view.scrollY).toInt())
+    val offset = layout.getOffsetForHorizontal(line, x - view.totalPaddingLeft + view.scrollX)
+    return text.getSpans(offset, offset, ClickableSpan::class.java).isNotEmpty()
   }
 
   private fun expand(item: Item, callback: PositionCallback? = null) {
@@ -377,6 +417,7 @@ class SinglePageItemRecyclerViewAdapter(
   private fun collapse(item: Item) {
     val collapsedState = state.collapse(item)
     notifyItemRangeRemoved(collapsedState[0], collapsedState[1])
+    notifyItemChanged(collapsedState[0] - 1, TOGGLE)
   }
 
   private fun setSelectedPosition(position: Int, callback: PositionCallback?) {
@@ -418,7 +459,9 @@ class SinglePageItemRecyclerViewAdapter(
     }
 
     fun indexOf(itemId: Long): Int {
-      return indexOf(map.get(itemId))
+      // a missing id would match the footer's null and send navigation to the end of the thread
+      val item = map.get(itemId) ?: return -1
+      return indexOf(item)
     }
 
     fun indexOf(item: Item?): Int {

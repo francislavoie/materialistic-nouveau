@@ -196,6 +196,7 @@ class ItemFragment : LazyLoadFragment(), Scrollable, Navigable {
     val adapter = adapter ?: return // no kids
     adapter.getNextPosition(scrollableHelper.currentPosition, direction) { position ->
       adapter.lockBinding(scrollableHelper.scrollToPosition(position))
+      scrollableHelper.flashWhenSettled(position)
     }
   }
 

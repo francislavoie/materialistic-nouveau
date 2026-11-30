@@ -26,6 +26,7 @@ import net.dankito.readability4j.Readability4J
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.jsoup.Jsoup
 import rx.Observable
 import rx.Scheduler
 import rx.functions.Action1
@@ -115,7 +116,14 @@ interface ReadabilityClient {
         if (!response.isSuccessful) {
           return null
         }
-        return Readability4J(url, response.body.string()).parse().content
+        val content = Readability4J(url, response.body.string()).parse().content ?: return null
+        // heading permalinks ("#", "¶") are noise once the site's styling is gone
+        return Jsoup.parseBodyFragment(content)
+            .apply {
+              select("a[href^=#]").filter { it.text().trim().length <= 1 }.forEach { it.remove() }
+            }
+            .body()
+            .html()
       }
     }
 
